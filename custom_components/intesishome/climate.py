@@ -190,7 +190,7 @@ class IntesisAC(IntesisEntity, ClimateEntity):
         await super().async_added_to_hass()
 
     @property
-    def temperature_unit(self):
+    def native_temperature_unit(self):
         """Intesishome API uses celsius on the backend."""
         return UnitOfTemperature.CELSIUS
 
@@ -468,7 +468,7 @@ class IntesisAC(IntesisEntity, ClimateEntity):
     # cached flag survives purely to detect transitions for logging.
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         return self._current_temp
 
@@ -480,7 +480,7 @@ class IntesisAC(IntesisEntity, ClimateEntity):
         return HVACMode.OFF
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the current setpoint temperature if unit is on."""
 
         # Don't show temperature for FAN_ONLY mode (no temperature control)
@@ -490,3 +490,12 @@ class IntesisAC(IntesisEntity, ClimateEntity):
         # Return setpoint for all other modes, even when off
         return self._target_temp
 
+
+    # Home Assistant 2026.11 renamed these to native_*; the old names are
+    # deprecated there and removed in 2027.11. Older releases only read the
+    # old names, so alias them back there - and only there, so newer releases
+    # don't log a deprecation warning for overriding them.
+    if not hasattr(ClimateEntity, "native_temperature_unit"):
+        temperature_unit = native_temperature_unit
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
