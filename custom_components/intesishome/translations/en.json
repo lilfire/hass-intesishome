@@ -67,6 +67,9 @@
     "button": {
       "reset_filter": {
         "name": "Reset filter"
+      },
+      "reset_error": {
+        "name": "Reset error"
       }
     },
     "switch": {

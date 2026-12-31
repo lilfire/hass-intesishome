@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from pyintesishome import IntesisBase
+from pyintesishome.const import COMMAND_MAP
 
 from homeassistant import config_entries, core
 from homeassistant.components.button import (
@@ -12,6 +13,7 @@ from homeassistant.components.button import (
     ButtonEntityDescription,
 )
 from homeassistant.const import CONF_HOST, EntityCategory
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
@@ -35,6 +37,20 @@ BUTTON_TYPES: tuple[IntesisButtonEntityDescription, ...] = (
         required_property="filter_clean",
         press_fn=lambda controller, device_id: controller._set_value(
             device_id, 184, 0
+        ),
+    ),
+    IntesisButtonEntityDescription(
+        key="reset_error",
+        translation_key="reset_error",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:alert-remove-outline",
+        # Not gated on error_reset: it is unknown whether devices advertise
+        # that datapoint (uid 54), so the button could go missing.
+        required_property="error_code",
+        press_fn=lambda controller, device_id: controller._set_value(
+            device_id,
+            COMMAND_MAP["error_reset"]["uid"],
+            COMMAND_MAP["error_reset"]["values"]["on"],
         ),
     ),
 )
@@ -78,4 +94,8 @@ class IntesisButton(IntesisEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Press the button."""
-        await self.entity_description.press_fn(self._controller, self._device_id)
+        ok = await self.entity_description.press_fn(self._controller, self._device_id)
+        if not ok:
+            raise HomeAssistantError(
+                f"IntesisHome did not acknowledge {self.entity_description.key}"
+            )
